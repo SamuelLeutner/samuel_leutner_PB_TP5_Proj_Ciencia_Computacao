@@ -1,0 +1,35 @@
+# Desenvolvido nativamente utilizando o editor VI.
+
+======================================================================
+DOCUMENTAÇÃO TÉCNICA E ANÁLISE DE DESEMPENHO (COMPLEXIDADE BIG-O)
+======================================================================
+
+--- QUESTÃO 1: REDE DE FIBRA ÓTICA (GRAFOS) ---
+1. Etapa de Infraestrutura (Kruskal + Union-Find):
+- Lógica: A obtenção da Árvore Geradora Mínima (MST) garante a conectividade de todos os nós sem redundâncias, minimizando o custo financeiro. A implementação manual do Union-Find com "path compression" e "union by rank" otimiza a verificação de ciclos para um tempo quase constante amortizado O(α(V)).
+- Complexidade de Tempo: O(E log E), onde E é o número de conexões. O gargalo computacional é estritamente a ordenação prévia das arestas por custo.
+
+2. Etapa de Operação (Dijkstra manual):
+- Lógica: Executado sobre a malha completa (não apenas na MST) para refletir a latência real de operação. 
+- Complexidade de Tempo: O(V²). Como a restrição do projeto proibia o uso da biblioteca `heapq`, a seleção do vértice com a menor distância foi implementada via busca linear iterativa O(V). 
+- Trade-off: Para uma rede pequena (30 cidades), O(V²) é perfeitamente executável. Em topologias de longa distância com milhares de roteadores, a ausência de uma Fila de Prioridade (Min-Heap) tornaria o algoritmo subótimo em relação à implementação padrão O((V+E) log V).
+
+--- QUESTÃO 2: BIN PACKING (ALOCAÇÃO DE VMs) ---
+- Next-Fit (O(N) Tempo | O(N) Espaço):
+  Avalia cada VM em tempo constante e verifica apenas o servidor atual. Possui a máxima eficiência computacional, mas sacrifica drasticamente o aproveitamento de hardware físico (fragmentação de memória).
+- First-Fit Decreasing (O(N log N) Tempo | O(N * M) Espaço):
+  Exige ordenação prévia das VMs e iteração sobre M servidores abertos. É computacionalmente mais custoso.
+- Conclusão Prática: O aumento do tempo de CPU da heurística First-Fit Decreasing (FFD) é insignificante perto do ganho financeiro de infraestrutura. A FFD reduziu o uso de servidores (24 para 20), atingindo o limite inferior teórico da capacidade, justificando a escolha desta heurística para ambientes de Data Center.
+
+--- QUESTÃO 3: TLS E SNIFFER DE PACOTES ---
+- Lógica do Sniffer: Em vez de delegar a dissecação de pacotes para o Scapy, o sniffer manual utiliza operações de baixo nível (bitshifting e fatiamento de bytes via `struct.unpack`) para processar os cabeçalhos Ethernet, IP e TCP em tempo constante O(1) por pacote.
+- Desempenho: O limite de performance é I/O Bound (O(P), pacotes por segundo capturados na interface), não CPU Bound.
+- Validação: A busca em claro falhou ativamente ao inspecionar o payload, comprovando que o handshake TLS 1.2+ cifrou o canal na camada de aplicação.
+
+--- QUESTÃO 4: DETECTOR DE ARP SPOOFING ---
+- Lógica: O scanner constrói uma Tabela da Verdade O(N) via broadcast e entra em escuta passiva O(P) para comparar MACs.
+- Análise de Limitações e Falsos Positivos: A premissa de que "1 MAC respondendo por múltiplos IPs indica MitM" é válida em redes planas simples, mas falha conceitualmente em infraestruturas modernas. Protocolos de redundância de gateway (VRRP/HSRP), balanceadores de carga e hypervisors (Docker em bridge, VMs) concentram tráfego legítimo de múltiplos IPs sob um único endereço MAC físico. A ferramenta exige tunning contextual antes de gerar alertas em ambientes corporativos.
+
+--- QUESTÃO 5: AUTOMAÇÃO DE RECON (BLACK BOX) ---
+- Lógica: O script atua como um wrapper (orquestrador). A complexidade é inteiramente delegada aos binários externos (`dnsrecon` e `nmap`).
+- Resiliência: A implementação foca no tratamento de fluxo (I/O) e exceções. Em vez de quebrar em ambientes não padronizados (ex: ausência de wordlists no PATH esperado ou falha no parsing do Python), o script faz fallback gracioso para varreduras padrão e delega a resolução final de IP dinamicamente para o módulo nmap, garantindo a geração do relatório final sem interrupções críticas.
